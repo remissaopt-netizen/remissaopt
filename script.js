@@ -10,7 +10,8 @@
 const APP_CONFIG = {
     DEFAULT_LANG: 'pt',
     ADMIN_PASS_HASH: 'remissao2027', // Default admin password
-    CHECKOUT_URL: 'https://buy.stripe.com/bJe7sK3HT06E9qofNh2ZO01', // URL oficial do Checkout Stripe
+    REGISTRATION_URL: 'https://loja.igrejacme.com/events/Remissao-1-2027', // Link oficial de inscrição e pagamento
+    CHECKOUT_URL: 'https://loja.igrejacme.com/events/Remissao-1-2027', // Link oficial de inscrição e pagamento
     SUPABASE: {
         URL: 'https://hoiuenjioiquflhwxtwd.supabase.co',
         ANON_KEY: 'sb_publishable_yxUcX1lR_BMzCjmxPiBwDw_mHrunskf'
@@ -75,7 +76,7 @@ function sanitizeRegistrationForSupabase(reg) {
         previous_participant: reg.previous_participant || null,
         notes: notes || null,
         event_name: reg.event_name || 'Seminário Remissão Portugal 2027',
-        event_price: parseFloat(reg.event_price || 85.00),
+        event_price: parseFloat(reg.event_price || 100.00),
         amount_paid: reg.amount_paid ? parseFloat(reg.amount_paid) : null,
         payment_status: reg.payment_status || 'pending',
         payment_method: reg.payment_method || 'whatsapp_manual',
@@ -95,12 +96,12 @@ const initialEventsDB = [
         country: 'Portugal',
         locationName: 'Av. Irene Lisboa, 19 – Armazém A, 2º Piso',
         fullAddress: 'Av. Irene Lisboa, 19 – Armazém A, 2º Piso, Sintra – Lisboa',
-        priceEUR: 85.00,
+        priceEUR: 100.00,
         currency: 'EUR',
         status: 'inscriçoes_abertas',
         totalCapacity: 150,
         enrolledCount: 118,
-        einscricaoUrl: 'https://buy.stripe.com/bJe7sK3HT06E9qofNh2ZO01',
+        einscricaoUrl: 'https://loja.igrejacme.com/events/Remissao-1-2027',
         modules: [
             { name: '1º MÓDULO', dates: '02 e 03 de Outubro', times: 'Sexta 20h | Sáb 09:30h' },
             { name: '2º MÓDULO', dates: '16 e 17 de Outubro', times: 'Sexta 20h | Sáb 09:30h' },
@@ -134,7 +135,7 @@ const I18N = {
         dropdown_label: 'PT',
         announcement: {
             badge: '✨ Inscrições Abertas',
-            text: 'Seminário Remissão: <strong>Sintra - Lisboa</strong> • Investimento: €85,00',
+            text: 'Seminário Remissão: <strong>Sintra - Lisboa</strong> • Investimento: €100,00',
             cta: 'Inscrever-me agora'
         },
         nav: {
@@ -154,7 +155,7 @@ const I18N = {
             subtitle: 'Através de um ensino bíblico sólido e de ministrações direcionadas, ajudamos pessoas a romper cadeias espirituais, restaurar a identidade em Cristo e viver a liberdade que Jesus conquistou na cruz.',
             cta_register: 'Inscrever-me Agora',
             cta_seminar: 'Conhecer o Seminário',
-            guarantee: '🔒 Inscrição e pagamento online 100% seguros diretamente no site',
+            guarantee: '🔒 Inscrição e pagamento online 100% seguros pela loja oficial',
             stat1_label: 'VIDAS ALCANÇADAS NO BRASIL',
             stat2_label: 'ANOS DE MINISTÉRIO'
         },
@@ -285,8 +286,8 @@ const I18N = {
         },
         prefooter: {
             title: 'Garanta sua vaga no Seminário Remissão em Sintra.',
-            subtitle: 'Jornada de cura e libertação. Investimento total: €85,00. Inscreva-se com pagamento seguro ou via WhatsApp.',
-            btn: '<span>Garantir Minha Vaga (€85)</span>'
+            subtitle: 'Jornada de cura e libertação. Investimento total: €100,00. Garanta sua vaga com inscrição e pagamento online.',
+            btn: '<span>Garantir Minha Vaga (€100)</span>'
         },
         footer: {
             brand_desc: 'Plataforma oficial do Ministério Remissão em Portugal e Europa. Restaurando vidas, curando a alma e proclamando libertação em Cristo. Efésios 1:7.',
@@ -300,7 +301,7 @@ const I18N = {
             col_links: 'Links Oficiais',
             link_insta: 'Instagram Portugal (@ministerioremissaopt)',
             link_br: 'Site Oficial Brasil',
-            link_sintra: 'Seminário Remissão (Inscrições Abertas • €85)',
+            link_sintra: 'Seminário Remissão (Inscrições Abertas • €100)',
             col_legal: 'Informações Legais',
             legal_privacy: 'Política de Privacidade',
             legal_terms: 'Termos de Uso',
@@ -324,7 +325,7 @@ const I18N = {
             label_city: 'Cidade',
             ph_city: 'Ex: Sintra, Lisboa, Porto...',
             shirt_title: 'Camiseta Oficial Inclusa',
-            shirt_desc: 'O valor da inscrição (€85) já inclui <strong>1 camiseta oficial do Seminário Remissão Portugal</strong>. Selecione abaixo o tamanho desejado.',
+            shirt_desc: 'O valor da inscrição (€100) já inclui <strong>1 camiseta oficial do Seminário Remissão Portugal</strong>. Selecione abaixo o tamanho desejado.',
             shirt_question: 'Qual o tamanho da sua camiseta?',
             shirt_xs: 'Extra P',
             shirt_s: 'Pequeno (P)',
@@ -382,7 +383,7 @@ const I18N = {
         dropdown_label: 'EN',
         announcement: {
             badge: '✨ Registrations Open',
-            text: 'Remission Seminar: <strong>Sintra - Lisbon</strong> • Investment: €85.00',
+            text: 'Remission Seminar: <strong>Sintra - Lisbon</strong> • Investment: €100.00',
             cta: 'Register Now'
         },
         nav: {
@@ -402,7 +403,7 @@ const I18N = {
             subtitle: 'Through solid biblical teaching and targeted ministrations, we help people break spiritual strongholds, restore identity in Christ, and experience divine freedom.',
             cta_register: 'Register Now',
             cta_seminar: 'Learn More',
-            guarantee: '🔒 100% secure registration and online payment directly on the site',
+            guarantee: '🔒 100% secure registration and online payment via the official store',
             stat1_label: 'LIVES REACHED IN BRAZIL',
             stat2_label: 'YEARS OF MINISTRY'
         },
@@ -533,8 +534,8 @@ const I18N = {
         },
         prefooter: {
             title: 'Secure your spot at the Remission Seminar in Sintra.',
-            subtitle: 'Journey of healing and deliverance. Total investment: €85.00. Register with secure payment or via WhatsApp.',
-            btn: '<span>Secure My Spot (€85)</span>'
+            subtitle: 'Journey of healing and deliverance. Total investment: €100.00. Secure your spot with online registration and payment.',
+            btn: '<span>Secure My Spot (€100)</span>'
         },
         footer: {
             brand_desc: 'Official platform of Ministério Remissão in Portugal and Europe. Restoring lives, healing the soul, and proclaiming deliverance in Christ. Ephesians 1:7.',
@@ -548,7 +549,7 @@ const I18N = {
             col_links: 'Official Links',
             link_insta: 'Instagram Portugal (@ministerioremissaopt)',
             link_br: 'Official Brazil Website',
-            link_sintra: 'Remission Seminar (Open Registrations • €85)',
+            link_sintra: 'Remission Seminar (Open Registrations • €100)',
             col_legal: 'Legal Information',
             legal_privacy: 'Privacy Policy',
             legal_terms: 'Terms of Use',
@@ -572,7 +573,7 @@ const I18N = {
             label_city: 'City',
             ph_city: 'E.g., Sintra, Lisbon, Porto...',
             shirt_title: 'Official T-Shirt Included',
-            shirt_desc: 'The registration fee (€85) includes <strong>1 official Remission Seminar Portugal t-shirt</strong>. Please select your size below.',
+            shirt_desc: 'The registration fee (€100) includes <strong>1 official Remission Seminar Portugal t-shirt</strong>. Please select your size below.',
             shirt_question: 'What is your t-shirt size?',
             shirt_xs: 'Extra S',
             shirt_s: 'Small (S)',
@@ -630,7 +631,7 @@ const I18N = {
         dropdown_label: 'ES',
         announcement: {
             badge: '✨ Inscripciones Abiertas',
-            text: 'Seminario Remisión: <strong>Sintra - Lisboa</strong> • Inversión: €85,00',
+            text: 'Seminario Remisión: <strong>Sintra - Lisboa</strong> • Inversión: €100,00',
             cta: 'Inscribirme ahora'
         },
         nav: {
@@ -650,7 +651,7 @@ const I18N = {
             subtitle: 'A través de una sólida enseñanza bíblica y ministraciones dirigidas, ayudamos a las personas a romper cadenas espirituales, restaurar la identidad en Cristo y vivir la libertad divina.',
             cta_register: 'Inscribirme Ahora',
             cta_seminar: 'Conocer el Seminario',
-            guarantee: '🔒 Inscripción y pago online 100% seguros directamente en el sitio',
+            guarantee: '🔒 Inscripción y pago online 100% seguros en la tienda oficial',
             stat1_label: 'VIDAS ALCANZADAS EN BRASIL',
             stat2_label: 'AÑOS DE MINISTERIO'
         },
@@ -781,8 +782,8 @@ const I18N = {
         },
         prefooter: {
             title: 'Asegura tu plaza en el Seminario Remisión en Sintra.',
-            subtitle: 'Jornada de sanidad y liberación. Inversión total: €85,00. Inscríbete con pago seguro o vía WhatsApp.',
-            btn: '<span>Asegurar Mi Plaza (€85)</span>'
+            subtitle: 'Jornada de sanidad y liberación. Inversión total: €100,00. Asegura tu plaza con inscripción y pago online.',
+            btn: '<span>Asegurar Mi Plaza (€100)</span>'
         },
         footer: {
             brand_desc: 'Plataforma oficial del Ministerio Remisión en Portugal y Europa. Restaurando vidas, sanando el alma y proclamando liberación en Cristo. Efesios 1:7.',
@@ -796,7 +797,7 @@ const I18N = {
             col_links: 'Enlaces Oficiales',
             link_insta: 'Instagram Portugal (@ministerioremissaopt)',
             link_br: 'Sitio Oficial Brasil',
-            link_sintra: 'Seminario Remisión (Inscripciones Abiertas • €85)',
+            link_sintra: 'Seminario Remisión (Inscripciones Abiertas • €100)',
             col_legal: 'Información Legal',
             legal_privacy: 'Política de Privacidad',
             legal_terms: 'Términos de Uso',
@@ -820,7 +821,7 @@ const I18N = {
             label_city: 'Ciudad',
             ph_city: 'Ej: Sintra, Lisboa, Oporto...',
             shirt_title: 'Camiseta Oficial Incluida',
-            shirt_desc: 'La tarifa de inscripción (€85) incluye <strong>1 camiseta oficial del Seminario Remisión Portugal</strong>. Selecciona tu talla a continuación.',
+            shirt_desc: 'La tarifa de inscripción (€100) incluye <strong>1 camiseta oficial del Seminario Remisión Portugal</strong>. Selecciona tu talla a continuación.',
             shirt_question: '¿Cuál es su talla de camiseta?',
             shirt_xs: 'Extra S',
             shirt_s: 'Pequeña (S)',
@@ -951,7 +952,18 @@ class RemissaoApp {
 
     loadEventsStore() {
         const stored = localStorage.getItem(APP_CONFIG.STORAGE_KEYS.EVENTS);
-        return stored ? JSON.parse(stored) : initialEventsDB;
+        if (!stored) return initialEventsDB;
+        try {
+            const parsed = JSON.parse(stored);
+            if (!Array.isArray(parsed) || parsed.length === 0) return initialEventsDB;
+            return parsed.map(ev => {
+                const base = initialEventsDB.find(b => b.id === ev.id);
+                if (!base) return ev;
+                return { ...ev, priceEUR: base.priceEUR, einscricaoUrl: base.einscricaoUrl };
+            });
+        } catch (e) {
+            return initialEventsDB;
+        }
     }
 
     saveEventsStore() {
@@ -1033,9 +1045,13 @@ class RemissaoApp {
             });
         }
 
-        // Registration CTA Buttons (Opens Native Registration Modal)
+        // Registration CTA Buttons / Links (Redirects to Official Event Registration & Payment Link)
         document.addEventListener('click', (e) => {
-            if (e.target.closest('.btn-registration-trigger, .btn-open-registration-modal, #heroPrimaryCta, .floating-sticky-btn, .btn-einscricao-active, #heroMainCta, #navRegisterBtn')) {
+            const regTrigger = e.target.closest('.btn-registration-trigger, .btn-open-registration-modal, #heroPrimaryCta, .floating-sticky-btn, .btn-einscricao-active, #heroMainCta, #navRegisterBtn');
+            if (regTrigger) {
+                if (regTrigger.tagName === 'A' && regTrigger.getAttribute('href')) {
+                    return;
+                }
                 e.preventDefault();
                 this.openRegistrationModal();
             }
@@ -1066,7 +1082,7 @@ class RemissaoApp {
                 if (e.target.value === 'whatsapp_manual') {
                     btnText.textContent = 'Concluir Inscrição e Falar no WhatsApp →';
                 } else {
-                    btnText.textContent = 'Ir para Pagamento Online Seguro (€85) →';
+                    btnText.textContent = 'Ir para Pagamento Online Seguro (€100) →';
                 }
             });
         });
@@ -1325,9 +1341,9 @@ class RemissaoApp {
             </div>
 
             <div class="grid-2" style="gap: 1rem;">
-                <button class="btn btn-primary btn-einscricao-active" style="width: 100%;">
+                <a href="${event.einscricaoUrl || APP_CONFIG.REGISTRATION_URL}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-einscricao-active" style="width: 100%;">
                     ⚡ Garantir Minha Vaga (€${event.priceEUR.toFixed(2).replace('.', ',')})
-                </button>
+                </a>
                 <a href="#levar-igreja" class="btn btn-secondary" style="width: 100%;">
                     ⛪ Levar à minha Igreja
                 </a>
@@ -1382,11 +1398,8 @@ class RemissaoApp {
     }
 
     openRegistrationModal() {
-        const modal = document.getElementById('registrationModal');
-        if (modal) {
-            modal.classList.add('active');
-            document.body.style.overflow = 'hidden';
-        }
+        const targetUrl = APP_CONFIG.REGISTRATION_URL || APP_CONFIG.CHECKOUT_URL || 'https://loja.igrejacme.com/events/Remissao-1-2027';
+        window.location.href = targetUrl;
     }
 
     closeModal(modalId) {
@@ -1463,7 +1476,7 @@ class RemissaoApp {
                 previous_participant: previousParticipant,
                 notes: notes,
                 event_name: 'Seminário Remissão Portugal 2027',
-                event_price: 85.00,
+                event_price: 100.00,
                 payment_status: 'pending',
                 payment_method: selectedPayment,
                 currency: 'EUR',
@@ -1541,15 +1554,9 @@ class RemissaoApp {
                 return;
             }
 
-            // 6. Online Stripe Checkout
-            const checkoutBaseUrl = APP_CONFIG.CHECKOUT_URL || 'https://buy.stripe.com/bJe7sK3HT06E9qofNh2ZO01';
-            const checkoutUrl = new URL(checkoutBaseUrl);
-            checkoutUrl.searchParams.set('client_reference_id', regId);
-            if (email) {
-                checkoutUrl.searchParams.set('prefilled_email', email);
-            }
-
-            window.location.href = checkoutUrl.toString();
+            // 6. Online Registration & Payment Redirect
+            const checkoutBaseUrl = APP_CONFIG.CHECKOUT_URL || 'https://loja.igrejacme.com/events/Remissao-1-2027';
+            window.location.href = checkoutBaseUrl;
 
         } catch (err) {
             console.error('Registration Exception:', err);
@@ -1809,8 +1816,8 @@ class RemissaoApp {
         const paid = regs.filter(r => r.payment_status === 'paid');
         const pending = regs.filter(r => r.payment_status === 'pending');
 
-        const totalRevenue = paid.reduce((acc, r) => acc + (parseFloat(r.amount_paid || r.event_price || 85)), 0);
-        const pendingRevenue = pending.reduce((acc, r) => acc + (parseFloat(r.event_price || 85)), 0);
+        const totalRevenue = paid.reduce((acc, r) => acc + (parseFloat(r.amount_paid || r.event_price || 100)), 0);
+        const pendingRevenue = pending.reduce((acc, r) => acc + (parseFloat(r.event_price || 100)), 0);
         const conversionRate = total > 0 ? Math.round((paid.length / total) * 100) : 0;
 
         const elTotal = document.getElementById('statTotalRegistrations');
@@ -1910,7 +1917,7 @@ class RemissaoApp {
                         </span>
                     </td>
                     <td style="padding: 1rem 1.25rem;">${dateStr}</td>
-                    <td style="padding: 1rem 1.25rem; font-weight: 700; color: #00CFC8;">€${parseFloat(r.event_price || 85).toFixed(2)}</td>
+                    <td style="padding: 1rem 1.25rem; font-weight: 700; color: #00CFC8;">€${parseFloat(r.event_price || 100).toFixed(2)}</td>
                     <td style="padding: 1rem 1.25rem;">
                         <select class="admin-status-select" data-id="${r.id}" style="background: #0F172A; color: #FFF; border: 1.5px solid rgba(0, 207, 200, 0.4); border-radius: 8px; padding: 0.35rem 0.65rem; font-size: 0.85rem; font-weight: 700; cursor: pointer; outline: none;">
                             <option value="pending" ${r.payment_status === 'pending' ? 'selected' : ''}>⏳ Pendente</option>
@@ -2106,7 +2113,7 @@ class RemissaoApp {
             `"${(r.notes || '').replace(/"/g, '""')}"`,
             `"${r.payment_status || 'pending'}"`,
             `"${r.payment_method || ''}"`,
-            `"${r.event_price || 85}"`,
+            `"${r.event_price || 100}"`,
             `"${new Date(r.created_at).toLocaleString('pt-PT')}"`
         ]);
 

@@ -9,7 +9,8 @@
 const APP_CONFIG = {
     DEFAULT_LANG: 'pt',
     ADMIN_PASS_HASH: 'remissao2027',
-    CHECKOUT_URL: 'https://buy.stripe.com/bJe7sK3HT06E9qofNh2ZO01', // URL oficial do Checkout Stripe
+    REGISTRATION_URL: 'https://loja.igrejacme.com/events/Remissao-1-2027', // Link oficial de inscrição e pagamento
+    CHECKOUT_URL: 'https://loja.igrejacme.com/events/Remissao-1-2027', // Link oficial de inscrição e pagamento
     SUPABASE: {
         URL: 'https://hoiuenjioiquflhwxtwd.supabase.co',
         ANON_KEY: 'sb_publishable_yxUcX1lR_BMzCjmxPiBwDw_mHrunskf'
@@ -68,7 +69,7 @@ function sanitizeRegistrationForSupabase(reg) {
         previous_participant: reg.previous_participant || null,
         notes: notes || null,
         event_name: reg.event_name || 'Seminário Remissão Portugal 2027',
-        event_price: parseFloat(reg.event_price || 85.00),
+        event_price: parseFloat(reg.event_price || 100.00),
         amount_paid: reg.amount_paid ? parseFloat(reg.amount_paid) : null,
         payment_status: reg.payment_status || 'pending',
         payment_method: reg.payment_method || 'whatsapp_manual',
@@ -166,8 +167,12 @@ class RemissaoApp {
 
         // Click Event Delegation
         document.addEventListener('click', (e) => {
-            // Open Native Registration Form Modal
-            if (e.target.closest('.btn-open-registration-modal, .btn-registration-trigger, #heroPrimaryCta, #navRegisterBtn')) {
+            // Redirect Registration CTA Triggers to Official Store Link
+            const regTrigger = e.target.closest('.btn-open-registration-modal, .btn-registration-trigger, #heroPrimaryCta, #navRegisterBtn');
+            if (regTrigger) {
+                if (regTrigger.tagName === 'A' && regTrigger.getAttribute('href')) {
+                    return;
+                }
                 e.preventDefault();
                 this.openRegistrationModal();
             }
@@ -247,7 +252,7 @@ class RemissaoApp {
                 if (e.target.value === 'whatsapp_manual') {
                     btnText.textContent = 'Concluir Inscrição e Falar no WhatsApp →';
                 } else {
-                    btnText.textContent = 'Ir para Pagamento Online Seguro (€85) →';
+                    btnText.textContent = 'Ir para Pagamento Online Seguro (€100) →';
                 }
             });
         });
@@ -329,11 +334,8 @@ class RemissaoApp {
     }
 
     openRegistrationModal() {
-        const modal = document.getElementById('registrationModal');
-        if (modal) {
-            modal.classList.add('active');
-            document.body.style.overflow = 'hidden';
-        }
+        const targetUrl = APP_CONFIG.REGISTRATION_URL || APP_CONFIG.CHECKOUT_URL || 'https://loja.igrejacme.com/events/Remissao-1-2027';
+        window.location.href = targetUrl;
     }
 
     closeModal(modalId) {
@@ -408,7 +410,7 @@ class RemissaoApp {
                 previous_participant: previousParticipant,
                 notes: notes,
                 event_name: 'Seminário Remissão Portugal 2027',
-                event_price: 85.00,
+                event_price: 100.00,
                 payment_status: 'pending',
                 payment_method: selectedPayment,
                 currency: 'EUR',
@@ -463,15 +465,9 @@ class RemissaoApp {
                 return;
             }
 
-            // 6. Online Stripe Checkout
-            const checkoutBaseUrl = APP_CONFIG.CHECKOUT_URL || 'https://buy.stripe.com/bJe7sK3HT06E9qofNh2ZO01';
-            const checkoutUrl = new URL(checkoutBaseUrl);
-            checkoutUrl.searchParams.set('client_reference_id', regId);
-            if (email) {
-                checkoutUrl.searchParams.set('prefilled_email', email);
-            }
-
-            window.location.href = checkoutUrl.toString();
+            // 6. Online Registration & Payment Redirect
+            const checkoutBaseUrl = APP_CONFIG.CHECKOUT_URL || 'https://loja.igrejacme.com/events/Remissao-1-2027';
+            window.location.href = checkoutBaseUrl;
 
         } catch (err) {
             console.error('Registration Exception:', err);
@@ -696,8 +692,8 @@ class RemissaoApp {
         const paid = regs.filter(r => r.payment_status === 'paid');
         const pending = regs.filter(r => r.payment_status === 'pending');
 
-        const totalRevenue = paid.reduce((acc, r) => acc + (parseFloat(r.amount_paid || r.event_price || 85)), 0);
-        const pendingRevenue = pending.reduce((acc, r) => acc + (parseFloat(r.event_price || 85)), 0);
+        const totalRevenue = paid.reduce((acc, r) => acc + (parseFloat(r.amount_paid || r.event_price || 100)), 0);
+        const pendingRevenue = pending.reduce((acc, r) => acc + (parseFloat(r.event_price || 100)), 0);
         const conversionRate = total > 0 ? Math.round((paid.length / total) * 100) : 0;
 
         document.getElementById('statTotalRegistrations').textContent = total;
@@ -783,7 +779,7 @@ class RemissaoApp {
                         </span>
                     </td>
                     <td style="padding: 1rem 1.25rem;">${dateStr}</td>
-                    <td style="padding: 1rem 1.25rem; font-weight: 700; color: #00CFC8;">€${parseFloat(r.event_price || 85).toFixed(2)}</td>
+                    <td style="padding: 1rem 1.25rem; font-weight: 700; color: #00CFC8;">€${parseFloat(r.event_price || 100).toFixed(2)}</td>
                     <td style="padding: 1rem 1.25rem;">
                         <select class="admin-status-select" data-id="${r.id}" style="background: #0F172A; color: #FFF; border: 1.5px solid rgba(0, 207, 200, 0.4); border-radius: 8px; padding: 0.35rem 0.65rem; font-size: 0.85rem; font-weight: 700; cursor: pointer; outline: none;">
                             <option value="pending" ${r.payment_status === 'pending' ? 'selected' : ''}>⏳ Pendente</option>
@@ -1003,7 +999,7 @@ class RemissaoApp {
             `"${r.previous_participant || ''}"`,
             `"${(r.notes || '').replace(/"/g, '""')}"`,
             `"${r.payment_status || 'pending'}"`,
-            `"${r.event_price || 85}"`,
+            `"${r.event_price || 100}"`,
             `"${r.stripe_session_id || ''}"`,
             `"${new Date(r.created_at).toLocaleString('pt-PT')}"`
         ]);
