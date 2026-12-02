@@ -12,9 +12,11 @@ const APP_CONFIG = {
     ADMIN_PASS_HASH: 'remissao2027', // Default admin password
     REGISTRATION_URL: 'https://loja.igrejacme.com/events/Remissao-1-2027', // Link oficial de inscrição e pagamento
     CHECKOUT_URL: 'https://loja.igrejacme.com/events/Remissao-1-2027', // Link oficial de inscrição e pagamento
-    SUPABASE: {
-        URL: 'https://hoiuenjioiquflhwxtwd.supabase.co',
-        ANON_KEY: 'sb_publishable_yxUcX1lR_BMzCjmxPiBwDw_mHrunskf'
+    NEON: {
+        REST_URL: 'https://ep-cool-surf-b60ct16d.apirest.c-2.sa-east-1.aws.neon.tech/neondb/rest/v1',
+        AUTH_URL: 'https://ep-cool-surf-b60ct16d.neonauth.c-2.sa-east-1.aws.neon.tech/neondb/auth',
+        ENDPOINT_ID: 'ep-cool-surf-b60ct16d',
+        DATABASE: 'neondb'
     },
     STORAGE_KEYS: {
         LANG: 'remissao_pt_lang',
@@ -26,15 +28,107 @@ const APP_CONFIG = {
     }
 };
 
-// Initialize Supabase JS Client if available
-let supabaseClient = null;
-if (typeof window.supabase !== 'undefined' && window.supabase.createClient) {
-    try {
-        supabaseClient = window.supabase.createClient(APP_CONFIG.SUPABASE.URL, APP_CONFIG.SUPABASE.ANON_KEY);
-    } catch (e) {
-        console.warn('Supabase initialization failed:', e);
+// Neon PostgreSQL Data API Client (PostgREST + Anonymous JWT via Neon Auth)
+const neonDb = {
+    _token: null,
+    _expiresAt: 0,
+
+    async getToken(forceRefresh = false) {
+        const nowSec = Math.floor(Date.now() / 1000);
+        if (!forceRefresh && this._token && this._expiresAt - 60 > nowSec) {
+            return this._token;
+        }
+        const res = await fetch(`${APP_CONFIG.NEON.AUTH_URL}/token/anonymous`, {
+            method: 'GET',
+            headers: { 'Accept': 'application/json' }
+        });
+        if (!res.ok) {
+            throw new Error(`Neon Auth token error (${res.status})`);
+        }
+        const payload = await res.json();
+        if (!payload || !payload.token) {
+            throw new Error('Invalid Neon Auth token response');
+        }
+        this._token = payload.token;
+        this._expiresAt = Number(payload.expires_at || (nowSec + 3000));
+        return this._token;
+    },
+
+    async request(path, { method = 'GET', body = null, headers = {}, timeoutMs = 6000, _retried = false, _schemaRetries = 0 } = {}) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+            const token = await this.getToken(_retried);
+            const res = await fetch(`${APP_CONFIG.NEON.REST_URL}${path}`, {
+                method,
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json',
+                    ...headers
+                },
+                body: body !== null ? JSON.stringify(body) : undefined,
+                signal: controller.signal
+            });
+
+            if (res.status === 401 && !_retried) {
+                clearTimeout(timer);
+                this._token = null;
+                return this.request(path, { method, body, headers, timeoutMs, _retried: true, _schemaRetries });
+            }
+
+            const text = await res.text();
+            let parsed = null;
+            if (text) {
+                try { parsed = JSON.parse(text); } catch (e) { parsed = text; }
+            }
+
+            if (!res.ok) {
+                const errObj = (parsed && typeof parsed === 'object') ? parsed : { message: String(parsed || res.statusText) };
+                if (errObj.code === 'PGRST205' && _schemaRetries < 8) {
+                    clearTimeout(timer);
+                    await new Promise(r => setTimeout(r, 150));
+                    return this.request(path, { method, body, headers, timeoutMs, _retried, _schemaRetries: _schemaRetries + 1 });
+                }
+                return { data: null, error: errObj };
+            }
+            return { data: parsed, error: null };
+        } catch (err) {
+            return { data: null, error: { message: err.message || 'Network error' } };
+        } finally {
+            clearTimeout(timer);
+        }
+    },
+
+    selectRegistrations(timeoutMs = 6000) {
+        return this.request('/registrations?select=*&order=created_at.desc', { timeoutMs });
+    },
+
+    insertRegistrations(rows, timeoutMs = 5000) {
+        return this.request('/registrations', {
+            method: 'POST',
+            headers: { 'Prefer': 'return=representation' },
+            body: rows,
+            timeoutMs
+        });
+    },
+
+    updateRegistrationStatus(id, paymentStatus, timeoutMs = 3500) {
+        return this.request(`/registrations?id=eq.${encodeURIComponent(id)}`, {
+            method: 'PATCH',
+            headers: { 'Prefer': 'return=representation' },
+            body: { payment_status: paymentStatus },
+            timeoutMs
+        });
+    },
+
+    deleteRegistration(id, timeoutMs = 3500) {
+        return this.request(`/registrations?id=eq.${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+            headers: { 'Prefer': 'return=representation' },
+            timeoutMs
+        });
     }
-}
+};
 
 // Bulletproof UUID v4 Generator compatible with PostgreSQL UUID column
 function generateUUID() {
@@ -1510,22 +1604,18 @@ class RemissaoApp {
                 console.warn('LocalStorage save warning:', e);
             }
 
-            // 3. Attempt async sync to backend/Supabase with sanitized payload
+            // 3. Attempt async sync to Neon PostgreSQL with sanitized payload
             try {
-                if (supabaseClient) {
-                    const supabasePayload = sanitizeRegistrationForSupabase(newRegistration);
-                    const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 5000));
-                    const insertPromise = supabaseClient.from('registrations').insert([supabasePayload]);
-                    try {
-                        const res = await Promise.race([insertPromise, timeoutPromise]);
-                        if (res && res.error) {
-                            console.warn('Supabase insert error details:', res.error);
-                        } else if (res) {
-                            console.log('✅ Inscrição gravada com sucesso no Supabase Cloud!');
-                        }
-                    } catch (e) {
-                        console.warn('Supabase insert failed or timed out (saved in localStorage):', e);
+                const neonPayload = sanitizeRegistrationForSupabase(newRegistration);
+                try {
+                    const res = await neonDb.insertRegistrations([neonPayload], 5000);
+                    if (res && res.error) {
+                        console.warn('Neon insert error details:', res.error);
+                    } else if (res && res.data) {
+                        console.log('✅ Inscrição gravada com sucesso no Neon PostgreSQL!');
                     }
+                } catch (e) {
+                    console.warn('Neon insert failed or timed out (saved in localStorage):', e);
                 }
             } catch (syncErr) {
                 console.warn('Background sync failed, continuing:', syncErr);
@@ -1682,67 +1772,63 @@ class RemissaoApp {
         if (statusContainer) {
             statusContainer.innerHTML = `
                 <div class="supabase-status-banner" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #94A3B8;">
-                    <span>⏳ Verificando conexão e sincronização com o Supabase Cloud...</span>
+                    <span>⏳ Verificando conexão e sincronização com o Neon PostgreSQL...</span>
                 </div>
             `;
         }
 
-        // 2. Query Supabase Cloud
-        let supabaseOnline = false;
-        let supabaseMissingTable = false;
-        let supData = null;
+        // 2. Query Neon PostgreSQL Data API
+        let dbOnline = false;
+        let dbMissingTable = false;
+        let lastDbError = '';
+        let remoteData = null;
 
-        if (supabaseClient) {
-            try {
-                const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 6000));
-                const fetchPromise = supabaseClient
-                    .from('registrations')
-                    .select('*')
-                    .order('created_at', { ascending: false });
-
-                const res = await Promise.race([fetchPromise, timeoutPromise]);
-                if (res && !res.error && res.data) {
-                    supabaseOnline = true;
-                    supData = res.data;
-                } else if (res && res.error) {
-                    if (res.error.code === 'PGRST205' || (res.error.message && res.error.message.includes('schema cache'))) {
-                        supabaseMissingTable = true;
-                    }
-                    console.warn('Supabase query warning:', res.error);
+        try {
+            const res = await neonDb.selectRegistrations(6000);
+            if (res && !res.error && Array.isArray(res.data)) {
+                dbOnline = true;
+                remoteData = res.data;
+            } else if (res && res.error) {
+                const errMsg = res.error.message || '';
+                lastDbError = [res.error.code, errMsg].filter(Boolean).join(': ');
+                if (res.error.code === 'PGRST205' || res.error.code === '42P01' || errMsg.includes('schema cache') || errMsg.includes('does not exist')) {
+                    dbMissingTable = true;
                 }
-            } catch (err) {
-                console.warn('Supabase connection unreachable or timed out:', err);
+                console.warn('Neon query warning:', res.error);
             }
+        } catch (err) {
+            lastDbError = err.message || 'Erro desconhecido';
+            console.warn('Neon connection unreachable or timed out:', err);
         }
 
         // 3. Handle Online vs Offline Status Banner
         if (statusContainer) {
-            if (supabaseOnline) {
+            if (dbOnline) {
                 statusContainer.innerHTML = `
                     <div class="supabase-status-banner online">
                         <div style="display: flex; align-items: center; gap: 0.5rem;">
                             <span style="font-size: 1.1rem;">🟢</span>
-                            <span><strong>Supabase Cloud Conectado:</strong> Banco de dados ativo e sincronizado em tempo real.</span>
+                            <span><strong>Neon PostgreSQL Conectado:</strong> Banco de dados ativo e sincronizado em tempo real.</span>
                         </div>
-                        <span style="font-size: 0.78rem; opacity: 0.85; background: rgba(16, 185, 129, 0.2); padding: 0.25rem 0.6rem; border-radius: 4px;">Projeto: hoiuenjioiquflhwxtwd</span>
+                        <span style="font-size: 0.78rem; opacity: 0.85; background: rgba(16, 185, 129, 0.2); padding: 0.25rem 0.6rem; border-radius: 4px;">Endpoint: ${APP_CONFIG.NEON.ENDPOINT_ID} • ${APP_CONFIG.NEON.DATABASE}</span>
                     </div>
                 `;
-            } else if (supabaseMissingTable) {
+            } else if (dbMissingTable) {
                 statusContainer.innerHTML = `
                     <div class="supabase-status-banner offline" style="background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.4); color: #FDE68A;">
                         <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
                             <span style="font-size: 1.2rem;">⚡</span>
                             <div>
-                                <strong>Supabase Conectado, mas a Tabela "registrations" ainda não foi criada no banco:</strong><br>
-                                <span style="font-size: 0.82rem; opacity: 0.9;">Execute o script <code>supabase/schema.sql</code> no SQL Editor do Supabase para ativar a tabela e políticas de segurança.</span>
+                                <strong>Neon Conectado — Atualize o Cache da Data API (ou crie a tabela "registrations"):</strong><br>
+                                <span style="font-size: 0.82rem; opacity: 0.9;">No Neon Console, abra a aba <strong>Data API</strong> e clique em <strong>Refresh schema cache</strong> (caso ainda não tenha criado a tabela, execute <code>supabase/schema.sql</code> no SQL Editor).${lastDbError ? ` (${lastDbError})` : ''}</span>
                             </div>
                         </div>
                         <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
                             <button type="button" onclick="window.app && window.app.fetchAndRenderAdminData()" class="btn-restore-link" style="cursor: pointer; border: none; background: rgba(255,255,255,0.15);">
                                 🔄 Já executei, verificar agora
                             </button>
-                            <a href="https://supabase.com/dashboard/project/hoiuenjioiquflhwxtwd/sql/new" target="_blank" rel="noopener" class="btn-restore-link" style="background: #F59E0B; color: #000; font-weight: 700;">
-                                📝 Abrir SQL Editor no Supabase →
+                            <a href="https://console.neon.tech" target="_blank" rel="noopener" class="btn-restore-link" style="background: #F59E0B; color: #000; font-weight: 700;">
+                                📝 Abrir Neon Console →
                             </a>
                         </div>
                     </div>
@@ -1754,15 +1840,15 @@ class RemissaoApp {
                             <span style="font-size: 1.2rem;">⚠️</span>
                             <div>
                                 <strong>Modo Local Ativo (${localData.length} inscrições salvas no dispositivo):</strong><br>
-                                <span style="font-size: 0.82rem; opacity: 0.9;">O projeto Supabase Cloud está temporariamente inacessível.</span>
+                                <span style="font-size: 0.82rem; opacity: 0.9;">O banco de dados Neon PostgreSQL está temporariamente inacessível.</span>
                             </div>
                         </div>
                         <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
                             <button type="button" onclick="window.app && window.app.fetchAndRenderAdminData()" class="btn-restore-link" style="cursor: pointer; border: none; background: rgba(255,255,255,0.15);">
                                 🔄 Tentar Reconectar
                             </button>
-                            <a href="https://supabase.com/dashboard/project/hoiuenjioiquflhwxtwd" target="_blank" rel="noopener" class="btn-restore-link">
-                                🚀 Painel Supabase →
+                            <a href="https://console.neon.tech" target="_blank" rel="noopener" class="btn-restore-link">
+                                🚀 Painel Neon →
                             </a>
                         </div>
                     </div>
@@ -1771,11 +1857,11 @@ class RemissaoApp {
         }
 
         // 4. Merge remote data if online, and auto-sync any local records not in cloud
-        if (supabaseOnline && supData) {
+        if (dbOnline && remoteData) {
             const map = new Map();
-            supData.forEach(item => {
+            remoteData.forEach(item => {
                 if (!item.payment_method) {
-                    item.payment_method = (item.notes && item.notes.includes('Stripe')) ? 'online_stripe' : 'whatsapp_manual';
+                    item.payment_method = (item.notes && (item.notes.includes('Stripe') || item.notes.includes('Online'))) ? 'online_stripe' : 'whatsapp_manual';
                 }
                 map.set(item.id, item);
             });
@@ -1797,13 +1883,13 @@ class RemissaoApp {
             this.renderShirtReport();
             this.renderRegistrationsTable();
 
-            // Background sync pending items to Supabase using sanitized format
-            if (pendingSync.length > 0 && supabaseClient) {
-                console.log(`Syncing ${pendingSync.length} local registrations to Supabase...`);
+            // Background sync pending items to Neon using sanitized format
+            if (pendingSync.length > 0) {
+                console.log(`Syncing ${pendingSync.length} local registrations to Neon...`);
                 const sanitizedPayload = pendingSync.map(item => sanitizeRegistrationForSupabase(item));
-                supabaseClient.from('registrations').insert(sanitizedPayload).then(({ error }) => {
+                neonDb.insertRegistrations(sanitizedPayload, 6000).then(({ error }) => {
                     if (error) console.warn('Background sync error:', error);
-                    else console.log('Pending registrations successfully synced to Supabase Cloud!');
+                    else console.log('Pending registrations successfully synced to Neon PostgreSQL!');
                 }).catch(e => console.warn('Background sync exception:', e));
             }
         }
@@ -1978,24 +2064,15 @@ class RemissaoApp {
             this.renderRegistrationsTable();
         }
 
-        // 2. Try to sync to Supabase in background
+        // 2. Try to sync to Neon PostgreSQL in background
         let cloudSynced = false;
-        if (supabaseClient) {
-            try {
-                const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2500));
-                const updatePromise = supabaseClient
-                    .from('registrations')
-                    .update({ payment_status: newStatus })
-                    .eq('id', id)
-                    .select();
-
-                const { data, error } = await Promise.race([updatePromise, timeoutPromise]);
-                if (!error && data && data.length > 0) {
-                    cloudSynced = true;
-                }
-            } catch (err) {
-                console.warn('Supabase status update failed or paused (kept locally):', err);
+        try {
+            const { data, error } = await neonDb.updateRegistrationStatus(id, newStatus, 3500);
+            if (!error && data && data.length > 0) {
+                cloudSynced = true;
             }
+        } catch (err) {
+            console.warn('Neon status update failed or paused (kept locally):', err);
         }
 
         if (cloudSynced) {
@@ -2018,24 +2095,15 @@ class RemissaoApp {
         this.renderRegistrationsTable();
         this.closeModal('registrationDetailsModal');
 
-        // 2. Try to delete from Supabase in background
+        // 2. Try to delete from Neon PostgreSQL in background
         let cloudDeleted = false;
-        if (supabaseClient) {
-            try {
-                const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2500));
-                const delPromise = supabaseClient
-                    .from('registrations')
-                    .delete()
-                    .eq('id', id)
-                    .select();
-
-                const { data, error } = await Promise.race([delPromise, timeoutPromise]);
-                if (!error && data && data.length > 0) {
-                    cloudDeleted = true;
-                }
-            } catch (err) {
-                console.warn('Supabase delete failed or paused (deleted locally):', err);
+        try {
+            const { data, error } = await neonDb.deleteRegistration(id, 3500);
+            if (!error && data && data.length > 0) {
+                cloudDeleted = true;
             }
+        } catch (err) {
+            console.warn('Neon delete failed or paused (deleted locally):', err);
         }
 
         if (cloudDeleted) {

@@ -1,5 +1,5 @@
 -- ==============================================================================
--- MINISTÉRIO REMISSÃO PORTUGAL — ESQUEMA COMPLETO DO BANCO SUPABASE
+-- MINISTÉRIO REMISSÃO PORTUGAL — ESQUEMA COMPLETO DO BANCO NEON POSTGRESQL
 -- Tabela: registrations (Inscrições do Seminário Remissão Portugal)
 -- ==============================================================================
 -- 1. Criação da Tabela de Inscrições
@@ -38,31 +38,19 @@ DROP POLICY IF EXISTS "Allow public insert registrations" ON public.registration
 DROP POLICY IF EXISTS "Allow public select registrations" ON public.registrations;
 DROP POLICY IF EXISTS "Allow public update registrations" ON public.registrations;
 DROP POLICY IF EXISTS "Allow public delete registrations" ON public.registrations;
-DROP POLICY IF EXISTS "Allow service_role full access" ON public.registrations;
-DROP POLICY IF EXISTS "Permitir inserção pública de inscrições" ON public.registrations;
-DROP POLICY IF EXISTS "Permitir leitura total" ON public.registrations;
-DROP POLICY IF EXISTS "Allow anon update registrations" ON public.registrations;
-DROP POLICY IF EXISTS "Allow anon delete registrations" ON public.registrations;
--- 5. Criação das Políticas de RLS
+-- 5. Criação das Políticas de RLS (Neon Data API roles: anonymous, authenticated)
 -- Permite que novos alunos se inscrevam pelo site (INSERT)
-CREATE POLICY "Permitir inserção pública de inscrições" ON public.registrations FOR
-INSERT TO anon,
-    authenticated WITH CHECK (true);
+CREATE POLICY "Allow public insert registrations" ON public.registrations FOR
+INSERT TO anonymous, authenticated WITH CHECK (true);
 -- Permite que o Painel de Gestão leia as inscrições (SELECT)
-CREATE POLICY "Permitir leitura total" ON public.registrations FOR
-SELECT TO anon,
-    authenticated,
-    service_role USING (true);
+CREATE POLICY "Allow public select registrations" ON public.registrations FOR
+SELECT TO anonymous, authenticated USING (true);
 -- Permite que o Administrador altere status (ex: Pendente -> Pago) (UPDATE)
-CREATE POLICY "Allow anon update registrations" ON public.registrations FOR
-UPDATE TO anon,
-    authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Allow public update registrations" ON public.registrations FOR
+UPDATE TO anonymous, authenticated USING (true) WITH CHECK (true);
 -- Permite que o Administrador exclua inscrições (DELETE)
-CREATE POLICY "Allow anon delete registrations" ON public.registrations FOR DELETE TO anon,
-authenticated USING (true);
--- Permite que a Edge Function do Stripe (Service Role) tenha acesso completo
-CREATE POLICY "Allow service_role full access" ON public.registrations FOR ALL TO service_role USING (true) WITH CHECK (true);
+CREATE POLICY "Allow public delete registrations" ON public.registrations FOR
+DELETE TO anonymous, authenticated USING (true);
 -- 6. Concessões de Permissão (Grants)
-GRANT ALL ON TABLE public.registrations TO anon;
-GRANT ALL ON TABLE public.registrations TO authenticated;
-GRANT ALL ON TABLE public.registrations TO service_role;
+GRANT USAGE ON SCHEMA public TO anonymous, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.registrations TO anonymous, authenticated;

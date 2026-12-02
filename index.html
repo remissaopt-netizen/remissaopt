@@ -35,8 +35,7 @@
     <meta property="og:image" content="assets/logo-remissao-novo.png">
     <meta property="og:locale" content="pt_PT">
 
-    <!-- Supabase JS Client -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Neon PostgreSQL Data API (no external SDK required) -->
 
     <!-- Favicon -->
     <link rel="icon" type="image/webp" href="assets/favicon.webp">
@@ -641,7 +640,7 @@
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
                             <div>
                                 <h3 style="font-size: 1.5rem; color: #FFF; margin-bottom: 0.25rem;">Gestão de Inscrições do Seminário</h3>
-                                <p style="color: var(--text-muted); font-size: 0.85rem;">Inscrições registradas online e sincronizadas na nuvem com o Supabase.</p>
+                                <p style="color: var(--text-muted); font-size: 0.85rem;">Inscrições registradas online e sincronizadas na nuvem com o Neon PostgreSQL.</p>
                             </div>
                             <div style="display: flex; gap: 0.75rem;">
                                 <button class="btn btn-primary btn-sm" id="btnExportCsv" style="background: linear-gradient(135deg, #00CFC8, #0B4F8A); border: none; font-weight: 700;">
@@ -650,7 +649,7 @@
                             </div>
                         </div>
 
-                        <!-- Database & Supabase Connectivity Status Banner -->
+                        <!-- Database Connectivity Status Banner -->
                         <div id="adminSupabaseStatus" style="margin-bottom: 1.5rem;"></div>
 
                         <!-- Dashboard KPI Cards Grid -->
@@ -1269,7 +1268,7 @@
     <div class="toast-container" id="toastContainer"></div>
 
     <!-- Script File -->
-    <script src="script.js?v=20"></script>
+    <script src="script.js?v=21"></script>
 
     <!--
     =============================================================================
