@@ -155,7 +155,7 @@ const I18N = {
             subtitle: 'Através de um ensino bíblico sólido e de ministrações direcionadas, ajudamos pessoas a romper cadeias espirituais, restaurar a identidade em Cristo e viver a liberdade que Jesus conquistou na cruz.',
             cta_register: 'Inscrever-me Agora',
             cta_seminar: 'Conhecer o Seminário',
-            guarantee: '🔒 Inscrição e pagamento online 100% seguros pela loja oficial',
+            guarantee: '🔒 Inscrição e pagamento online 100% seguros diretamente no site',
             stat1_label: 'VIDAS ALCANÇADAS NO BRASIL',
             stat2_label: 'ANOS DE MINISTÉRIO'
         },
@@ -286,7 +286,7 @@ const I18N = {
         },
         prefooter: {
             title: 'Garanta sua vaga no Seminário Remissão em Sintra.',
-            subtitle: 'Jornada de cura e libertação. Investimento total: €100,00. Garanta sua vaga com inscrição e pagamento online.',
+            subtitle: 'Jornada de cura e libertação. Investimento total: €100,00. Inscreva-se com pagamento seguro ou via WhatsApp.',
             btn: '<span>Garantir Minha Vaga (€100)</span>'
         },
         footer: {
@@ -351,7 +351,7 @@ const I18N = {
             label_notes: 'Observações ou pedidos de oração (opcional)',
             ph_notes: 'Escreva aqui se tiver alguma observação específica...',
             rgpd_text: 'Confirmo que li as informações do evento e autorizo o tratamento dos meus dados pessoais para efeitos de gestão da inscrição conforme o RGPD.',
-            submit_btn: '<span>Concluir Inscrição e Falar no WhatsApp →</span>',
+            submit_btn: '<span id="btnSubmitRegistrationText">Concluir Inscrição e Falar no WhatsApp →</span>',
             val_required: 'Por favor, preencha todos os campos obrigatórios (*).',
             val_rgpd: 'Por favor, confirme a autorização de tratamento de dados conforme o RGPD.',
             processing: '<span>⏳ Processando inscrição...</span>',
@@ -403,7 +403,7 @@ const I18N = {
             subtitle: 'Through solid biblical teaching and targeted ministrations, we help people break spiritual strongholds, restore identity in Christ, and experience divine freedom.',
             cta_register: 'Register Now',
             cta_seminar: 'Learn More',
-            guarantee: '🔒 100% secure registration and online payment via the official store',
+            guarantee: '🔒 100% secure registration and online payment directly on the site',
             stat1_label: 'LIVES REACHED IN BRAZIL',
             stat2_label: 'YEARS OF MINISTRY'
         },
@@ -534,7 +534,7 @@ const I18N = {
         },
         prefooter: {
             title: 'Secure your spot at the Remission Seminar in Sintra.',
-            subtitle: 'Journey of healing and deliverance. Total investment: €100.00. Secure your spot with online registration and payment.',
+            subtitle: 'Journey of healing and deliverance. Total investment: €100.00. Register with secure payment or via WhatsApp.',
             btn: '<span>Secure My Spot (€100)</span>'
         },
         footer: {
@@ -599,7 +599,7 @@ const I18N = {
             label_notes: 'Notes or prayer requests (optional)',
             ph_notes: 'Write here if you have any specific notes...',
             rgpd_text: 'I confirm that I have read the event information and authorize data processing under GDPR.',
-            submit_btn: '<span>Complete Registration & Open WhatsApp →</span>',
+            submit_btn: '<span id="btnSubmitRegistrationText">Complete Registration & Open WhatsApp →</span>',
             val_required: 'Please fill in all required fields (*).',
             val_rgpd: 'Please confirm authorization for data processing under GDPR.',
             processing: '<span>⏳ Processing registration...</span>',
@@ -651,7 +651,7 @@ const I18N = {
             subtitle: 'A través de una sólida enseñanza bíblica y ministraciones dirigidas, ayudamos a las personas a romper cadenas espirituales, restaurar la identidad en Cristo y vivir la libertad divina.',
             cta_register: 'Inscribirme Ahora',
             cta_seminar: 'Conocer el Seminario',
-            guarantee: '🔒 Inscripción y pago online 100% seguros en la tienda oficial',
+            guarantee: '🔒 Inscripción y pago online 100% seguros directamente en el sitio',
             stat1_label: 'VIDAS ALCANZADAS EN BRASIL',
             stat2_label: 'AÑOS DE MINISTERIO'
         },
@@ -782,7 +782,7 @@ const I18N = {
         },
         prefooter: {
             title: 'Asegura tu plaza en el Seminario Remisión en Sintra.',
-            subtitle: 'Jornada de sanidad y liberación. Inversión total: €100,00. Asegura tu plaza con inscripción y pago online.',
+            subtitle: 'Jornada de sanidad y liberación. Inversión total: €100,00. Inscríbete con pago seguro o vía WhatsApp.',
             btn: '<span>Asegurar Mi Plaza (€100)</span>'
         },
         footer: {
@@ -847,7 +847,7 @@ const I18N = {
             label_notes: 'Observaciones o peticiones de oración (opcional)',
             ph_notes: 'Escriba aquí si tiene alguna observación específica...',
             rgpd_text: 'Confirmo que he leído la información del evento y autorizo el tratamiento de mis datos personales según el RGPD.',
-            submit_btn: '<span>Completar Inscripción y Hablar por WhatsApp →</span>',
+            submit_btn: '<span id="btnSubmitRegistrationText">Completar Inscripción y Hablar por WhatsApp →</span>',
             val_required: 'Por favor, complete todos los campos obligatorios (*).',
             val_rgpd: 'Por favor, confirme la autorización para el tratamiento de datos según el RGPD.',
             processing: '<span>⏳ Procesando inscripción...</span>',
@@ -1045,13 +1045,9 @@ class RemissaoApp {
             });
         }
 
-        // Registration CTA Buttons / Links (Redirects to Official Event Registration & Payment Link)
+        // Registration CTA Buttons (Opens Native Registration Modal First)
         document.addEventListener('click', (e) => {
-            const regTrigger = e.target.closest('.btn-registration-trigger, .btn-open-registration-modal, #heroPrimaryCta, .floating-sticky-btn, .btn-einscricao-active, #heroMainCta, #navRegisterBtn');
-            if (regTrigger) {
-                if (regTrigger.tagName === 'A' && regTrigger.getAttribute('href')) {
-                    return;
-                }
+            if (e.target.closest('.btn-registration-trigger, .btn-open-registration-modal, #heroPrimaryCta, .floating-sticky-btn, .btn-einscricao-active, #heroMainCta, #navRegisterBtn')) {
                 e.preventDefault();
                 this.openRegistrationModal();
             }
@@ -1077,7 +1073,7 @@ class RemissaoApp {
         // Toggle Payment Method Submit Button Text
         document.querySelectorAll('input[name="payment_method"]').forEach(radio => {
             radio.addEventListener('change', (e) => {
-                const btnText = document.getElementById('btnSubmitRegistrationText');
+                const btnText = document.getElementById('btnSubmitRegistrationText') || document.querySelector('#btnSubmitRegistration span');
                 if (!btnText) return;
                 if (e.target.value === 'whatsapp_manual') {
                     btnText.textContent = 'Concluir Inscrição e Falar no WhatsApp →';
@@ -1341,9 +1337,9 @@ class RemissaoApp {
             </div>
 
             <div class="grid-2" style="gap: 1rem;">
-                <a href="${event.einscricaoUrl || APP_CONFIG.REGISTRATION_URL}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-einscricao-active" style="width: 100%;">
+                <button class="btn btn-primary btn-einscricao-active" style="width: 100%;">
                     ⚡ Garantir Minha Vaga (€${event.priceEUR.toFixed(2).replace('.', ',')})
-                </a>
+                </button>
                 <a href="#levar-igreja" class="btn btn-secondary" style="width: 100%;">
                     ⛪ Levar à minha Igreja
                 </a>
@@ -1398,8 +1394,11 @@ class RemissaoApp {
     }
 
     openRegistrationModal() {
-        const targetUrl = APP_CONFIG.REGISTRATION_URL || APP_CONFIG.CHECKOUT_URL || 'https://loja.igrejacme.com/events/Remissao-1-2027';
-        window.location.href = targetUrl;
+        const modal = document.getElementById('registrationModal');
+        if (modal) {
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
     }
 
     closeModal(modalId) {

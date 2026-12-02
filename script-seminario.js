@@ -167,12 +167,8 @@ class RemissaoApp {
 
         // Click Event Delegation
         document.addEventListener('click', (e) => {
-            // Redirect Registration CTA Triggers to Official Store Link
-            const regTrigger = e.target.closest('.btn-open-registration-modal, .btn-registration-trigger, #heroPrimaryCta, #navRegisterBtn');
-            if (regTrigger) {
-                if (regTrigger.tagName === 'A' && regTrigger.getAttribute('href')) {
-                    return;
-                }
+            // Open Native Registration Form Modal First
+            if (e.target.closest('.btn-open-registration-modal, .btn-registration-trigger, #heroPrimaryCta, #navRegisterBtn')) {
                 e.preventDefault();
                 this.openRegistrationModal();
             }
@@ -334,8 +330,11 @@ class RemissaoApp {
     }
 
     openRegistrationModal() {
-        const targetUrl = APP_CONFIG.REGISTRATION_URL || APP_CONFIG.CHECKOUT_URL || 'https://loja.igrejacme.com/events/Remissao-1-2027';
-        window.location.href = targetUrl;
+        const modal = document.getElementById('registrationModal');
+        if (modal) {
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
     }
 
     closeModal(modalId) {
